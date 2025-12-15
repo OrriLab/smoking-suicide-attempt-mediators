@@ -1,0 +1,89 @@
+TITLE: Mediation Model with Growth Models for Multiple Mediators
+DATA: FILE = "dt_impfinal_mediation.dat";
+VARIABLE: 
+NAMES = smk sh sa PP sex FI PCH ACP rutter mage EG bemot cemot
+     demot eemot femot bcond ccond dcond econd fcond bhype chype dhype ehype fhype
+     bpeer cpeer dpeer epeer fpeer bpros cpros dpros epros fpros emot cond hype peer
+     pros; 
+
+USEVARIABLES = bemot cemot demot eemot femot 
+                 bcond ccond dcond econd fcond 
+                 bhype chype dhype ehype fhype 
+                 bpeer cpeer dpeer epeer fpeer 
+                 bpros cpros dpros epros fpros 
+                 smk sa sex EG FI PCH ACP rutter mage PP;
+MISSING=.;
+
+  CATEGORICAL = sa;
+
+ANALYSIS:
+ESTIMATOR = MLR;
+INTEGRATION=MONTECARLO;
+
+MODEL:
+  ! Growth models for mediators
+  i_emot s_emot | bemot@0 cemot@1 demot@2 eemot@3 femot@4;
+  i_cond s_cond | bcond@0 ccond@1 dcond@2 econd@3 fcond@4;
+  i_hype s_hype | bhype@0 chype@1 dhype@2 ehype@3 fhype@4;
+  i_peer s_peer | bpeer@0 cpeer@1 dpeer@2 epeer@3 fpeer@4;
+  i_pros s_pros | bpros@0 cpros@1 dpros@2 epros@3 fpros@4;
+
+  ! Direct effect
+  sa ON smk (c) ;
+  sa ON sex EG FI PCH ACP rutter mage PP;
+
+  ! Paths from predictor to intercepts/slopes
+  i_emot ON smk (a1);
+  s_emot ON smk (a2);
+  i_cond ON smk (a3);
+  s_cond ON smk (a4);
+  i_hype ON smk (a5);
+  s_hype ON smk (a6);
+  i_peer ON smk (a7);
+  s_peer ON smk (a8);
+  i_pros ON smk (a9);
+  s_pros ON smk (a10);
+
+  ! Paths from intercepts/slopes to outcome
+  sa ON i_emot (b1);
+  sa ON s_emot (b2);
+  sa ON i_cond (b3);
+  sa ON s_cond (b4);
+  sa ON i_hype (b5);
+  sa ON s_hype (b6);
+  sa ON i_peer (b7);
+  sa ON s_peer (b8);
+  sa ON i_pros (b9);
+  sa ON s_pros (b10);
+
+MODEL CONSTRAINT:
+  NEW(ind_emot ind_cond ind_hype ind_peer ind_pros
+      overall_ind total prop_mediated_overall
+      prop_mediated_emot prop_mediated_cond prop_mediated_hype 
+      prop_mediated_peer prop_mediated_pros);
+
+  ! Indirect effects
+  ind_emot = a1*b1 + a2*b2;
+  ind_cond = a3*b3 + a4*b4;
+  ind_hype = a5*b5 + a6*b6;
+  ind_peer = a7*b7 + a8*b8;
+  ind_pros = a9*b9 + a10*b10;
+
+  ! Overall indirect effect
+  overall_ind = ind_emot + ind_cond + ind_hype + ind_peer + ind_pros;
+
+  ! Total effects
+  total = c + overall_ind;
+
+  ! Proportion mediated
+  prop_mediated_overall = overall_ind / total;
+  prop_mediated_emot = ind_emot / total;
+  prop_mediated_cond = ind_cond / total;
+  prop_mediated_hype = ind_hype / total;
+  prop_mediated_peer = ind_peer / total;
+  prop_mediated_pros = ind_pros / total;
+
+OUTPUT: 
+  STANDARDIZED (STDYX);
+!  CINTERVAL (BOOTSTRAP);
+
